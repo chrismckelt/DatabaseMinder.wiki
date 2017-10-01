@@ -234,7 +234,7 @@ static double ConvertBytesToMegabytes(long bytes)
 #region Slack poster 
 public bool IsSlackPostEnabled = true;
 public StringBuilder Message = new StringBuilder();
-const string MonitorChannel = "https://hooks.slack.com/services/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";
+const string MonitorChannel = "https://hooks.slack.com/services/T06EV35NK/B0KK51076/XXXXXXX";
  
 private void PostToSlack(string title)
 {
