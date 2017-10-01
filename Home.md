@@ -304,7 +304,7 @@ private void RecordError(string title, Exception exception)
 	using (EventLog eventLog = new EventLog("Application"))
 	{
 		eventLog.Source = "Application";
-		eventLog.WriteEntry("Database backup error - " + Environment.NewLine + exception.ToString(), EventLogEntryType.Error, 999,1);
+		eventLog.WriteEntry("Database backup error - " + Environment.NewLine + exception.ToString(), EventLogEntryType.Error);
 	}
 }
 
