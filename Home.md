@@ -3,8 +3,7 @@ Welcome to the DatabaseMinder wiki!
 
 # LinqPad sample
 
-
-const long fiftyGigInBytes = 50000000000;
+    const long fiftyGigInBytes = 50000000000;
 const string Storage_drive = @"Q:\Sql";
 const string BackUpDir = @"d:\backups\";
 
@@ -235,7 +234,7 @@ static double ConvertBytesToMegabytes(long bytes)
 #region Slack poster 
 public bool IsSlackPostEnabled = true;
 public StringBuilder Message = new StringBuilder();
-const string MonitorChannel = "web hook goes here";
+const string MonitorChannel = "https://hooks.slack.com/services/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";
  
 private void PostToSlack(string title)
 {
