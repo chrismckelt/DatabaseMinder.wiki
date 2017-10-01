@@ -3,7 +3,7 @@ Welcome to the DatabaseMinder wiki!
 
 # LinqPad sample
 
-    const long fiftyGigInBytes = 50000000000;
+const long fiftyGigInBytes = 50000000000;
 const string Storage_drive = @"Q:\Sql";
 const string BackUpDir = @"d:\backups\";
 
