@@ -26,7 +26,7 @@
     
 	    try
     	{
-		    PerformBackUp();
+		    //PerformBackUp();
 	    }
     	catch (Exception ex)
 	    {
@@ -35,25 +35,28 @@
 		    stopwatch.Stop();
     		return;
 	    }
-    	TimeSpan timeSpan = stopwatch.Elapsed;
-	    SlackMessage($"zipping started...  time so far --> hours: {timeSpan.Hours} minutes:{timeSpan.Minutes} seconds{timeSpan.Seconds}");
     
-	    try
-    	{
-		    ZipIt();
-	    }
-    	catch (Exception ex)
-	    {
-		    SlackError("ERROR...ZipIt " + ex.ToString());
-    		RecordError("PerformBackUp ZipIt", ex);
-		    stopwatch.Stop();
-    		return;
-	    }
+	    TimeSpan timeSpan = stopwatch.Elapsed;
+    	
+	    // BACKUP with compression - no longer need this zipping bit
+    //	SlackMessage($"zipping started...  time so far --> hours: {timeSpan.Hours} minutes:{timeSpan.Minutes} seconds{timeSpan.Seconds}");
+    
+    //	try
+    //	{
+    //		ZipIt();
+    //	}
+    //	catch (Exception ex)
+    //	{
+    //		SlackError("ERROR...ZipIt " + ex.ToString());
+    //		RecordError("PerformBackUp ZipIt", ex);
+    //		stopwatch.Stop();
+    //		return;
+    //	}
     
 	    // allow 120 secs to complete zip background process
-    	Thread.Sleep(12000);
+    	//Thread.Sleep(12000);
     
-	    SlackMessage($"copying to {Storage_drive} ...  time so far --> hours: {timeSpan.Hours} minutes:{timeSpan.Minutes} seconds{timeSpan.Seconds}");
+	    SlackMessage($"CopyIt started to {Storage_drive} ...  time so far --> hours: {timeSpan.Hours} minutes:{timeSpan.Minutes} seconds{timeSpan.Seconds}");
     	try
 	    {
 		    CopyIt();
@@ -70,11 +73,15 @@
 		    stopwatch.Stop();
 	    }
     
-	    SlackMessage($"complete... {Storage_drive} ... time so far --> hours: {timeSpan.Hours} minutes:{timeSpan.Minutes} seconds{timeSpan.Seconds}");
+	    SlackMessage($"CopyIt complete... {Storage_drive} ... time so far --> hours: {timeSpan.Hours} minutes:{timeSpan.Minutes} seconds{timeSpan.Seconds}");
     
-	    CDriveSpaceCheck();
+	    CheckDriveSpaceCheck("C:");
     
-	    EDriveSpaceCheck();
+	    CheckDriveSpaceCheck("D:");
+    	
+	    CheckDriveSpaceCheck("E:");
+    	
+	    CheckDriveSpaceCheck("J:");
     	
 	    MoveFilesToJDrive();
     
@@ -106,13 +113,13 @@
     
     public void CopyIt()
     {
-	    foreach (var file in Directory.GetFiles(DDrive, "*.zip"))
+	    foreach (var file in Directory.GetFiles(DDrive, "*.*"))
     	{
 		    var toFile = $"{Storage_drive}\\{Path.GetFileName(file)}";
-    		Message.Append($"moving file from {file} to {toFile}");
-		    ProcessXcopy(file, toFile);
-    		//File.Move(file, $"{Storage_drive}\\{Path.GetFileName(file)}");
-		    PostToSlack(toFile);
+    		SlackMessage("CopyIt", $"started moving file from {file} to {toFile}");
+		    //ProcessXcopy(file, toFile);
+    		File.Copy(file, $"{Storage_drive}\\{Path.GetFileName(file)}");
+		    SlackMessage("CopyIt", $"done moving file from {file} to {toFile}");
     		
 	    }
     }
@@ -150,12 +157,22 @@
     
     private void MoveFilesToJDrive()
     {
+	    if (DateTime.Now.DayOfWeek == DayOfWeek.Thursday)
+    	{
+		    SlackMessage("MoveFilesToJDrive",$"Deleting old files from J: every Thursday");
+    		//once per week delete files on J:
+		    foreach (var file in Directory.GetFiles(DDrive, "*.*"))
+    		{
+			    File.Delete(file);
+		    }
+	    }
+    
 	    foreach (var file in Directory.GetFiles(DDrive, "*.*"))
     	{
 		    var toFile = $"{JDrive}\\{Path.GetFileName(file)}";
-    		Message.Append($"moving file from {file} to {toFile}");
-		    ProcessXcopy(file, toFile);
-    		PostToSlack(toFile);
+    		SlackMessage("MoveFilesToJDrive started",$"starting move of file from {file} to {toFile}");
+		    File.Move(file, $"{Storage_drive}\\{Path.GetFileName(file)}");
+    		SlackMessage("MoveFilesToJDrive completed",$"done move of file from {file} to {toFile}");
 	    }
     }
     
@@ -199,37 +216,20 @@
 	    var files = Directory.GetFiles(DDrive, "*.*");
     	foreach (string file in files)
 	    {
-		    PostToSlack($"DeleteOldFiles --> {file}");
+		    SlackMessage($"DeleteOldFiles", file);
     		File.Delete(file);
 	    }
     }
     
-    private void CDriveSpaceCheck()
+    private void CheckDriveSpaceCheck(string driveLetter = "E")
     {
-	    DriveInfo drive = new DriveInfo("C");
-    	if (fiftyGigInBytes >= drive.AvailableFreeSpace)
-	    {
-		    Message.Append($"CRITICAL: PROD SQL BOX C: has less than 50GB - free some space now. " + "Free space MB:  " + ConvertBytesToMegabytes(drive.AvailableFreeSpace));
-    		PostToSlack("Production SQL C: running out of space.");
-	    }
-    }
-    
-    // stop E drive filling up with backups
-    private void EDriveSpaceCheck()
-    {
-	    DriveInfo drive = new DriveInfo("E");
+	    DriveInfo drive = new DriveInfo(driveLetter);
     	if (fiftyGigInBytes >= drive.AvailableFreeSpace)
 	    {
 		    Message.Clear();
-    		Message.Append($"WARNING: PROD SQL E: has less than 50GB ");
-		    PostToSlack("Production SQL E: running out of room. AUTOMATICALLY DELETED OLD BACKUPS. Free Space  " + ConvertBytesToMegabytes(drive.AvailableFreeSpace));
-    		DeleteOldFiles("E:");
+    		Message.Append($"WARNING: PROD SQL {driveLetter}: has less than 50GB ");
+		    PostToSlack("Production SQL {driveLetter}: running out of room. AUTOMATICALLY DELETED OLD BACKUPS. Free Space  " + ConvertBytesToMegabytes(drive.AvailableFreeSpace));
 	    }
-    
-	    drive = new DriveInfo("E");
-    	Message.Clear();
-	    Message.Append($"INFO: PROD SQL E: old backups removed ");
-    	PostToSlack("Cleared old backups. Free Space  " + ConvertBytesToMegabytes(drive.AvailableFreeSpace));
     }
     
     static double ConvertBytesToMegabytes(long bytes)
@@ -241,7 +241,7 @@
     #region Slack poster 
     public bool IsSlackPostEnabled = true;
     public StringBuilder Message = new StringBuilder();
-    const string MonitorChannel = "https://hooks.slack.com/services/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";
+    const string MonitorChannel = "https://hooks.slack.com/services/T06EV35NK/B0KK51076/xxxxxxxxxxxxxxxxxxxxxxxx";
      
     private void PostToSlack(string title)
     {
@@ -275,6 +275,13 @@
 	    Message.Clear();
     	Message.AppendLine(msg);
 	    PostToSlack("Database backup");
+    }
+    
+    public void SlackMessage(string title,string msg)
+    {
+	    Message.Clear();
+    	Message.AppendLine(msg);
+	    PostToSlack(title);
     }
     
     private void SlackError(string title)
